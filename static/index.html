@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>职能沟通翻译助手</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a1f;
+      --border: #2d2d35;
+      --text: #e8e8ed;
+      --muted: #8888a0;
+      --accent: #6c8ae8;
+      --accent-hover: #5a7ad4;
+      --success: #5cb88a;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: var(--muted);
+    }
+    .direction-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .direction-group input { display: none; }
+    .direction-group label {
+      margin-bottom: 0;
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .direction-group input:checked + label {
+      border-color: var(--accent);
+      background: rgba(108, 138, 232, 0.12);
+      color: var(--accent);
+    }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      resize: vertical;
+    }
+    textarea::placeholder { color: var(--muted); }
+    button {
+      margin-top: 12px;
+      padding: 10px 20px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    #output {
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 80px;
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    #output:empty::before {
+      content: "翻译结果将在此处流式显示…";
+      color: var(--muted);
+    }
+    /* YAML / 代码块样式 */
+    #output .code-block {
+      display: block;
+      margin: 0.8em 0;
+      padding: 12px 14px;
+      background: #16161c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    #output .code-block .code-lang {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    #output .code-block pre {
+      margin: 0;
+      font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #c5c8d0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #output .code-block pre .yaml-key { color: #8abeb7; }
+    #output .code-block pre .yaml-str { color: #b5bd68; }
+    #output .code-block pre .yaml-num { color: #de935f; }
+    #output .code-block pre .yaml-comment { color: #6c7a89; }
+    /* Markdown 渲染样式 */
+    #output h1, #output h2, #output h3 { margin: 1em 0 0.4em; font-weight: 600; }
+    #output h1 { font-size: 1.25rem; }
+    #output h2 { font-size: 1.1rem; }
+    #output h3 { font-size: 1rem; }
+    #output p { margin: 0.4em 0; }
+    #output ul, #output ol { margin: 0.4em 0; padding-left: 1.5em; }
+    #output li { margin: 0.2em 0; }
+    #output strong { font-weight: 600; color: var(--text); }
+    #output code { background: #16161c; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; }
+    #output pre { background: #16161c; padding: 12px; border-radius: 8px; overflow-x: auto; margin: 0.6em 0; }
+    #output pre code { padding: 0; background: none; }
+    .status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .status.streaming { color: var(--success); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>职能沟通翻译助手</h1>
+    <p class="subtitle">把产品需求翻译给开发 · 把技术方案翻译给产品</p>
+
+    <div class="card">
+      <label>翻译方向</label>
+      <div class="direction-group">
+        <input type="radio" name="direction" id="p2d" value="product_to_dev" checked />
+        <label for="p2d">产品 → 开发</label>
+        <input type="radio" name="direction" id="d2p" value="dev_to_product" />
+        <label for="d2p">开发 → 产品</label>
+        <input type="radio" name="direction" id="auto" value="auto" />
+        <label for="auto">自动</label>
+      </div>
+      <label>输入内容</label>
+      <textarea id="input" placeholder="产品需求或技术说明…"></textarea>
+      <button id="btn" type="button">开始翻译</button>
+      <p class="status" id="status"></p>
+    </div>
+
+    <div class="card">
+      <label>翻译结果</label>
+      <div id="output"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <script>
+    const input = document.getElementById("input");
+    const output = document.getElementById("output");
+    const btn = document.getElementById("btn");
+    const statusEl = document.getElementById("status");
+
+    function setStatus(msg, streaming = false) {
+      statusEl.textContent = msg;
+      statusEl.classList.toggle("streaming", streaming);
+    }
+
+    function escapeHtml(s) {
+      const div = document.createElement("div");
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function appendMarkdownLike(text) {
+      const span = document.createElement("span");
+      span.textContent = text;
+      output.appendChild(span);
+      output.scrollTop = output.scrollHeight;
+    }
+
+    /** 将 Markdown 渲染为 HTML（支持 ##、**、列表、代码块等），并用 DOMPurify 做安全过滤 */
+    function renderMarkdown(raw) {
+      if (!raw || !raw.trim()) return "";
+      if (typeof marked === "undefined") {
+        return escapeHtml(raw).replace(/\n/g, "<br>");
+      }
+      // 合并多余换行：连续 3 个及以上换行压成 2 个，避免大片空白
+      raw = raw.replace(/\n{3,}/g, "\n\n");
+      // breaks: false —— 不把单个 \n 都变成 <br>，只按 Markdown 规范换行，减少无用换行
+      marked.setOptions({ gfm: true, breaks: false });
+      const html = marked.parse(raw);
+      if (typeof DOMPurify !== "undefined") {
+        return DOMPurify.sanitize(html, { ALLOWED_TAGS: ["h1","h2","h3","h4","p","ul","ol","li","strong","em","code","pre","br","a"] });
+      }
+      return html;
+    }
+
+    btn.addEventListener("click", async () => {
+      const direction = document.querySelector('input[name="direction"]:checked').value;
+      const content = input.value.trim();
+      if (!content) {
+        setStatus("请输入要翻译的内容");
+        return;
+      }
+      output.innerHTML = "";
+      btn.disabled = true;
+      setStatus("正在流式生成…", true);
+
+      try {
+        const res = await fetch("/api/translate/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ direction, content }),
+        });
+        if (!res.ok) {
+          throw new Error(res.statusText || "请求失败");
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              const data = line.slice(6);
+              // 空 data 表示原文中的换行，其余直接拼接不插换行
+              appendMarkdownLike(data === "" ? "\n" : data);
+            }
+          }
+        }
+        if (buffer.startsWith("data: ")) {
+          const data = buffer.slice(6);
+          appendMarkdownLike(data === "" ? "\n" : data);
+        }
+        // 流式结束后用 Markdown 渲染（## 标题、**加粗**、列表、代码块等）
+        const raw = output.textContent || "";
+        const rendered = renderMarkdown(raw);
+        if (rendered) output.innerHTML = rendered;
+        setStatus("翻译完成");
+      } catch (e) {
+        output.textContent = "请求出错: " + e.message;
+        setStatus("出错: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
